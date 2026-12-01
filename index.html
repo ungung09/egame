@@ -6,7 +6,7 @@
   <title>지구 사수! 4×4 실천 비밀 경매</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Pretendard & Noto Sans KR -->
+  <!-- Google Fonts: Noto Sans KR -->
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     body {
@@ -78,8 +78,28 @@
     </div>
   </div>
 
+  <!-- 게임 초기화 모둠 수 선택 모달 -->
+  <div id="reset-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border-2 border-slate-100">
+      <h3 class="text-xl font-black text-slate-900 mb-2">🔄 새 게임 초기화 설정</h3>
+      <p class="text-slate-600 text-sm mb-4">모든 땅의 낙찰 기록과 입찰 내역이 삭제되고, 각 모둠에 초기 자본 100P가 지급됩니다.</p>
+      <div class="mb-6">
+        <label class="block text-sm font-bold text-slate-700 mb-1.5">참여 모둠 수 선택</label>
+        <select id="reset-group-count" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-800">
+          <option value="4">4모둠</option>
+          <option value="5">5모둠</option>
+          <option value="6" selected>6모둠</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-3">
+        <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">취소</button>
+        <button onclick="executeResetGame()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md transition">초기화 실행</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================================================================== -->
-  <!-- VIEW 1: 초기 역할 선택 및 백엔드 URL 설정 화면 -->
+  <!-- VIEW 1: 초기 역할 선택 화면 -->
   <!-- ===================================================================== -->
   <main id="view-role-select" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8">
     <div class="max-w-3xl w-full bg-white rounded-3xl shadow-xl border border-emerald-100 p-6 sm:p-10">
@@ -89,23 +109,6 @@
         </div>
         <h2 class="text-2xl sm:text-4xl font-black text-slate-900 mb-2">접속할 화면을 선택하세요</h2>
         <p class="text-slate-500 text-sm sm:text-base">선생님은 교실 TV 화면용 대시보드를, 학생은 모둠별 입찰 화면을 선택합니다.</p>
-      </div>
-
-      <!-- Apps Script URL 입력 설정 (최초 1회 설정 후 브라우저에 자동 저장) -->
-      <div class="mb-8 p-4 rounded-2xl bg-slate-50 border border-slate-200">
-        <div class="flex items-center justify-between mb-2">
-          <label for="gas-url-input" class="text-xs font-bold text-slate-600 flex items-center gap-1">
-            🔗 Google Apps Script 웹 앱 URL 설정
-          </label>
-          <span id="url-status-label" class="text-xs font-bold text-amber-600">URL 입력 필요</span>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="gas-url-input" placeholder="https://script.google.com/macros/s/.../exec"
-            class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white" />
-          <button onclick="saveGasUrl()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition shrink-0">
-            저장 및 연결
-          </button>
-        </div>
       </div>
 
       <!-- 역할 선택 카드 2개 -->
@@ -223,7 +226,7 @@
           <h3 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
             🗺️ 4×4 지구 사수 실천 경매판
           </h3>
-          <div class="flex gap-2 text-xs font-bold">
+          <div class="flex flex-wrap gap-2 text-xs font-bold">
             <span class="px-2.5 py-1 rounded-md bg-amber-100 text-amber-800">⚡ 에너지</span>
             <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800">♻️ 자원</span>
             <span class="px-2.5 py-1 rounded-md bg-orange-100 text-orange-800">🍚 음식</span>
@@ -357,7 +360,7 @@
           </button>
         </div>
         <!-- 빠른 포인트 추가 버튼 -->
-        <div class="flex gap-2 justify-center mb-4">
+        <div class="flex flex-wrap gap-2 justify-center mb-4">
           <button type="button" onclick="adjustBidInput(0)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">0P (패스)</button>
           <button type="button" onclick="adjustBidInput(5)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">+5P</button>
           <button type="button" onclick="adjustBidInput(10)" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">+10P</button>
@@ -417,36 +420,29 @@
      * 전역 상태 및 설정 변수
      * =========================================================================
      */
-    // 여기에 배포한 Google Apps Script 웹 앱 URL을 기본값으로 넣거나 첫 화면에서 입력할 수 있습니다.
-    let GAS_WEB_APP_URL = localStorage.getItem('eco_auction_gas_url') || '';
-    
+    // 👇 아래 큰따옴표 안에 배포하신 Google Apps Script 웹 앱 URL을 직접 붙여넣어 주세요!
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/여기에_웹앱_URL을_붙여넣으세요/exec';
+
     let currentRole = null; // 'TEACHER' | 'STUDENT'
     let myGroupId = 1;
     let gameState = null;
     let pollingTimer = null;
     let showSecretBids = false;
-    let previousStatus = '';
-    let previousBingoWinner = '';
+    let lastPlayedEventKey = '';
+    let isRouletteRunning = false;
 
-    // 카테고리별 배지 스타일
+    // 카테고리별 배지 스타일 매핑
     const CATEGORY_STYLES = {
-      '에너지': 'bg-amber-100 text-amber-800 border-amber-200',
-      '자원': 'bg-emerald-100 text-emerald-800 border-emerald-200',
-      '음식': 'bg-orange-100 text-orange-800 border-orange-200',
-      '소비': 'bg-sky-100 text-sky-800 border-sky-200'
+      '에너지': { bg: 'bg-amber-100', text: 'text-amber-800', icon: '⚡' },
+      '자원': { bg: 'bg-emerald-100', text: 'text-emerald-800', icon: '♻️' },
+      '음식': { bg: 'bg-orange-100', text: 'text-orange-800', icon: '🍚' },
+      '소비': { bg: 'bg-sky-100', text: 'text-sky-800', icon: '🛍️' }
     };
 
     /**
      * 페이지 로드 시 초기화
      */
     window.addEventListener('DOMContentLoaded', () => {
-      const urlInput = document.getElementById('gas-url-input');
-      if (GAS_WEB_APP_URL) {
-        urlInput.value = GAS_WEB_APP_URL;
-        document.getElementById('url-status-label').textContent = '저장된 URL 있음 ✅';
-        document.getElementById('url-status-label').className = 'text-xs font-bold text-emerald-600';
-      }
-
       // 교사 땅 선택 드롭다운 1~16 채우기
       const landSelect = document.getElementById('teacher-land-select');
       for (let i = 1; i <= 16; i++) {
@@ -459,51 +455,65 @@
 
     /**
      * =========================================================================
-     * Web Audio API 효과음 생성기 (외부 파일 없이 브라우저 자체 소리 재생)
+     * Web Audio API 효과음 생성기 (외부 음원 파일 불필요)
      * =========================================================================
      */
-    const SoundFX = {
-      ctx: null,
-      init() {
-        if (!this.ctx) {
-          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-      },
-      playTone(freq, type, duration, delay = 0) {
-        try {
-          this.init();
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
-          gain.gain.setValueAtTime(0.15, this.ctx.currentTime + delay);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+    function playSoundEffect(type) {
+      if (currentRole !== 'TEACHER') return; // 교사 화면(TV)에서만 소리 재생
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        if (type === 'START') {
+          // 경매 시작 딩-동 효과음
+          const osc1 = ctx.createOscillator();
+          const gain1 = ctx.createGain();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(523.25, now); // C5
+          osc1.frequency.setValueAtTime(659.25, now + 0.15); // E5
+          gain1.gain.setValueAtTime(0.25, now);
+          gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          osc1.connect(gain1);
+          gain1.connect(ctx.destination);
+          osc1.start(now);
+          osc1.stop(now + 0.5);
+        } else if (type === 'REVEAL') {
+          // 낙찰 발표 팡파레 효과음
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5-E5-G5-C6
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.25, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.45);
+          });
+        } else if (type === 'TICK') {
+          // 룰렛 틱 소리
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(this.ctx.currentTime + delay);
-          osc.stop(this.ctx.currentTime + delay + duration);
-        } catch (e) { /* 오디오 차단 환경 무시 */ }
-      },
-      startAuction() {
-        // 경쾌한 2음 차임
-        this.playTone(523.25, 'sine', 0.25, 0);    // C5
-        this.playTone(659.25, 'sine', 0.4, 0.15);  // E5
-      },
-      revealWinner() {
-        // 팡파레 3화음
-        this.playTone(523.25, 'triangle', 0.2, 0);
-        this.playTone(659.25, 'triangle', 0.2, 0.12);
-        this.playTone(783.99, 'triangle', 0.2, 0.24);
-        this.playTone(1046.50, 'triangle', 0.6, 0.36);
-      },
-      tick() {
-        this.playTone(800, 'sine', 0.05, 0);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        }
+      } catch (e) {
+        // 브라우저 자동재생 정책으로 차단된 경우 무시
       }
-    };
+    }
 
     /**
      * =========================================================================
-     * UI 유틸리티 (토스트 알림 & 커스텀 확인 모달)
+     * 커스텀 알림 토스트 및 확인 모달 (alert / confirm 대체)
      * =========================================================================
      */
     function showToast(message, type = 'info') {
@@ -514,12 +524,12 @@
         success: 'bg-emerald-700 text-white border-emerald-600',
         error: 'bg-rose-600 text-white border-rose-500'
       };
-      toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-lg text-sm font-bold transition-all transform translate-y-0 opacity-100`;
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-bold transition-all duration-300 transform translate-y-0 ${colors[type] || colors.info}`;
       toast.textContent = message;
       container.appendChild(toast);
 
       setTimeout(() => {
-        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.style.opacity = '0';
         setTimeout(() => toast.remove(), 300);
       }, 3200);
     }
@@ -532,16 +542,19 @@
         modal.classList.remove('hidden');
         modal.classList.add('flex');
 
+        const btnCancel = document.getElementById('modal-cancel');
+        const btnConfirm = document.getElementById('modal-confirm');
+
         const cleanup = (result) => {
           modal.classList.add('hidden');
           modal.classList.remove('flex');
-          document.getElementById('modal-confirm').onclick = null;
-          document.getElementById('modal-cancel').onclick = null;
+          btnCancel.onclick = null;
+          btnConfirm.onclick = null;
           resolve(result);
         };
 
-        document.getElementById('modal-confirm').onclick = () => cleanup(true);
-        document.getElementById('modal-cancel').onclick = () => cleanup(false);
+        btnCancel.onclick = () => cleanup(false);
+        btnConfirm.onclick = () => cleanup(true);
       });
     }
 
@@ -550,101 +563,94 @@
      * 백엔드 통신 (Google Apps Script API 호출 및 폴링)
      * =========================================================================
      */
-    function saveGasUrl() {
-      const val = document.getElementById('gas-url-input').value.trim();
-      if (!val.startsWith('https://script.google.com/')) {
-        showToast('올바른 Google Apps Script 웹 앱 URL을 입력하세요.', 'error');
-        return;
-      }
-      GAS_WEB_APP_URL = val;
-      localStorage.setItem('eco_auction_gas_url', val);
-      document.getElementById('url-status-label').textContent = '연결 URL 저장됨 ✅';
-      document.getElementById('url-status-label').className = 'text-xs font-bold text-emerald-600';
-      showToast('웹 앱 URL이 저장되었습니다!', 'success');
+    function isUrlConfigured() {
+      return GAS_WEB_APP_URL && !GAS_WEB_APP_URL.includes('https://script.google.com/macros/s/AKfycbzjxyl3kC5k88KhQD3ILwjHwv2iBXAdJGyNf1lrih2K_UMyi089rCOqeskXE_GhvSpZwA/exec');
     }
 
     async function fetchGameState() {
-      if (!GAS_WEB_APP_URL) return;
+      if (!isUrlConfigured()) return;
       try {
-        const res = await fetch(`${GAS_WEB_APP_URL}?t=${Date.now()}`);
+        updateSyncBadge('syncing');
+        const res = await fetch(GAS_WEB_APP_URL, { method: 'GET' });
         const json = await res.json();
-        if (json.success) {
-          updateSyncBadge(true);
-          handleStateUpdate(json.data);
+        if (json.success && json.data) {
+          gameState = json.data;
+          updateSyncBadge('connected');
+          renderCurrentView();
         } else {
-          updateSyncBadge(false);
+          updateSyncBadge('error');
         }
       } catch (err) {
-        updateSyncBadge(false);
+        updateSyncBadge('error');
       }
     }
 
     async function postAction(action, payload = {}) {
-      if (!GAS_WEB_APP_URL) {
-        showToast('먼저 Google Apps Script 웹 앱 URL을 설정해 주세요.', 'error');
+      if (!isUrlConfigured()) {
+        showToast('index.html 코드의 GAS_WEB_APP_URL 변수에 웹 앱 주소를 입력해 주세요.', 'error');
         return null;
       }
       try {
-        // Apps Script CORS 우회를 위해 text/plain 헤더로 JSON 전송
+        updateSyncBadge('syncing');
         const res = await fetch(GAS_WEB_APP_URL, {
           method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // CORS Preflight 회피용
           body: JSON.stringify({ action, ...payload })
         });
         const json = await res.json();
         if (json.success) {
-          if (json.message) showToast(json.message, 'success');
-          if (json.data) handleStateUpdate(json.data);
+          gameState = json.data;
+          updateSyncBadge('connected');
+          renderCurrentView();
           return json;
         } else {
-          showToast(json.error || '처리 중 오류가 발생했습니다.', 'error');
+          showToast(json.error || '요청 처리 중 오류가 발생했습니다.', 'error');
+          updateSyncBadge('error');
           return null;
         }
       } catch (err) {
-        showToast('서버 통신에 실패했습니다. 네트워크를 확인하세요.', 'error');
+        showToast('서버 통신에 실패했습니다. 웹 앱 URL과 네트워크를 확인하세요.', 'error');
+        updateSyncBadge('error');
         return null;
       }
     }
 
-    function updateSyncBadge(connected) {
+    function updateSyncBadge(status) {
       const dot = document.getElementById('sync-dot');
       const text = document.getElementById('sync-text');
-      if (connected) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+      if (status === 'connected') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         text.textContent = '실시간 동기화 중';
+      } else if (status === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+        text.textContent = '동기화 중...';
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
-        text.textContent = '연결 확인 필요';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        text.textContent = '연결 오류';
       }
     }
 
     function startPolling() {
+      if (pollingTimer) clearInterval(pollingTimer);
       fetchGameState();
-      if (pollingTimer) clearInterval(pollingTimer);
       pollingTimer = setInterval(fetchGameState, 3000);
-    }
-
-    function stopPolling() {
-      if (pollingTimer) clearInterval(pollingTimer);
-      pollingTimer = null;
     }
 
     /**
      * =========================================================================
-     * 역할 전환 (교사 모드 / 학생 모둠 모드)
+     * 화면 전환 로직 (역할 선택 <-> 교사 / 모둠 화면)
      * =========================================================================
      */
     function enterTeacherMode() {
-      if (!GAS_WEB_APP_URL) {
-        showToast('상단의 Google Apps Script 웹 앱 URL을 먼저 입력해 주세요.', 'error');
+      if (!isUrlConfigured()) {
+        showToast('index.html 코드 상단의 GAS_WEB_APP_URL에 웹 앱 URL을 먼저 입력해 주세요.', 'error');
         return;
       }
       const pw = document.getElementById('teacher-pw-input').value;
       if (pw !== '9393') {
-        showToast('교사 비밀번호가 올바르지 않습니다. (기본값: 1234)', 'error');
+        showToast('교사 비밀번호가 일치하지 않습니다.', 'error');
         return;
       }
-      SoundFX.init();
       currentRole = 'TEACHER';
       document.getElementById('view-role-select').classList.add('hidden');
       document.getElementById('view-teacher').classList.remove('hidden');
@@ -654,8 +660,8 @@
     }
 
     function enterStudentMode() {
-      if (!GAS_WEB_APP_URL) {
-        showToast('먼저 선생님께 웹 앱 URL 설정을 요청해 주세요.', 'error');
+      if (!isUrlConfigured()) {
+        showToast('index.html 코드 상단의 GAS_WEB_APP_URL에 웹 앱 URL을 먼저 입력해 주세요.', 'error');
         return;
       }
       myGroupId = Number(document.getElementById('group-select-input').value);
@@ -668,7 +674,7 @@
     }
 
     function returnToRoleSelect() {
-      stopPolling();
+      if (pollingTimer) clearInterval(pollingTimer);
       currentRole = null;
       document.getElementById('view-teacher').classList.add('hidden');
       document.getElementById('view-teacher').classList.remove('flex');
@@ -678,40 +684,15 @@
       document.getElementById('btn-home').classList.add('hidden');
     }
 
-    /**
-     * =========================================================================
-     * 상태 수신 및 화면 렌더링 분기
-     * =========================================================================
-     */
-    function handleStateUpdate(newState) {
-      gameState = newState;
-      const status = gameState.config.status;
-      const bingoWinner = gameState.config.bingo_winner;
-
-      // 상태 변화 시 교사 화면 효과음 재생
-      if (currentRole === 'TEACHER') {
-        if (previousStatus !== 'BIDDING' && status === 'BIDDING') {
-          SoundFX.startAuction();
-        } else if (previousStatus !== 'REVEAL' && status === 'REVEAL') {
-          SoundFX.revealWinner();
-        }
-        if (!previousBingoWinner && bingoWinner) {
-          SoundFX.revealWinner();
-        }
-      }
-      previousStatus = status;
-      previousBingoWinner = bingoWinner;
-
-      if (currentRole === 'TEACHER') {
-        renderTeacherDashboard();
-      } else if (currentRole === 'STUDENT') {
-        renderStudentClient();
-      }
+    function renderCurrentView() {
+      if (!gameState) return;
+      if (currentRole === 'TEACHER') renderTeacherDashboard();
+      else if (currentRole === 'STUDENT') renderStudentClient();
     }
 
     /**
      * =========================================================================
-     * [A] 교사 대시보드 렌더링 및 제어 로직
+     * 교사 대시보드 렌더링 및 제어 함수
      * =========================================================================
      */
     function renderTeacherDashboard() {
@@ -719,11 +700,26 @@
       const currentLandId = Number(config.current_land_id);
       const status = config.status;
 
-      // 1. 전광판 배너 업데이트
+      // 효과음 트리거 (상태가 새로 바뀐 순간 1회만)
+      const eventKey = `${currentLandId}_${status}`;
+      if (lastPlayedEventKey && lastPlayedEventKey !== eventKey) {
+        if (status === 'BIDDING') playSoundEffect('START');
+        if (status === 'REVEAL') playSoundEffect('REVEAL');
+      }
+      lastPlayedEventKey = eventKey;
+
+      // 상단 배너 업데이트
       document.getElementById('banner-status-pill').textContent = status;
-      document.getElementById('teacher-winner-msg').textContent = config.winner_message;
+      document.getElementById('teacher-winner-msg').textContent = config.winner_message || '';
       document.getElementById('current-land-badge').textContent = `${currentLandId}번 땅`;
 
+      // 드롭다운 선택값 동기화 (사용자 조작 중이 아닐 때)
+      const landSelect = document.getElementById('teacher-land-select');
+      if (document.activeElement !== landSelect && !isRouletteRunning) {
+        landSelect.value = currentLandId;
+      }
+
+      // 빙고 우승자 배지 표시
       const bingoBadge = document.getElementById('bingo-winner-badge');
       if (config.bingo_winner) {
         bingoBadge.classList.remove('hidden');
@@ -732,204 +728,229 @@
         bingoBadge.classList.add('hidden');
       }
 
-      // 2. 4x4 경매판 렌더링
-      const boardGrid = document.getElementById('teacher-board-grid');
-      boardGrid.innerHTML = '';
+      // 4x4 경매판 그리드 렌더링
+      if (!isRouletteRunning) {
+        const boardGrid = document.getElementById('teacher-board-grid');
+        boardGrid.innerHTML = '';
 
-      const groupColorMap = {};
-      groups.forEach(g => { groupColorMap[g.group_id] = g; });
+        lands.forEach(land => {
+          const isCurrent = (land.land_id === currentLandId && status === 'BIDDING');
+          const ownerGroup = groups.find(g => g.group_id === land.winner_group);
+          const catStyle = CATEGORY_STYLES[land.category] || { bg: 'bg-slate-100', text: 'text-slate-700', icon: '🌱' };
 
-      lands.forEach(land => {
-        const isCurrent = (land.land_id === currentLandId && status === 'BIDDING');
-        const ownerGroup = groupColorMap[land.winner_group];
-        const isPassed = land.winner_group === '유찰';
+          const card = document.createElement('div');
+          card.id = `board-cell-${land.land_id}`;
+          card.onclick = () => {
+            document.getElementById('teacher-land-select').value = land.land_id;
+          };
+          card.className = `cursor-pointer rounded-2xl border-2 p-3 sm:p-4 flex flex-col justify-between transition-all select-none shadow-xs ${
+            isCurrent ? 'active-auction-cell bg-emerald-50' : 'border-slate-200 bg-white hover:border-slate-400'
+          }`;
 
-        const card = document.createElement('div');
-        card.id = `land-cell-${land.land_id}`;
-        card.onclick = () => {
-          document.getElementById('teacher-land-select').value = land.land_id;
-        };
+          // 낙찰된 모둠이 있으면 해당 모둠의 고유 색상으로 배경 채우기
+          if (ownerGroup) {
+            card.style.backgroundColor = ownerGroup.color_code;
+            card.style.borderColor = ownerGroup.color_code;
+            card.classList.add('text-white');
+          } else if (land.winner_group === '유찰') {
+            card.classList.add('bg-slate-200', 'text-slate-500');
+          }
 
-        let bgStyle = 'background-color: #ffffff;';
-        let textColor = 'text-slate-800';
-        let ownerBadgeHtml = `<span class="text-xs font-bold text-slate-400">미낙찰</span>`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1 mb-2">
+              <span class="text-sm sm:text-base font-black px-2 py-0.5 rounded-lg ${
+                ownerGroup ? 'bg-black/25 text-white' : 'bg-slate-100 text-slate-800'
+              }">
+                #${land.land_id}
+              </span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                ownerGroup ? 'bg-white/25 text-white' : `${catStyle.bg} ${catStyle.text}`
+              }">
+                ${catStyle.icon} ${land.category}
+              </span>
+            </div>
+            <div class="text-sm sm:text-base font-black leading-snug my-1 break-keep">
+              ${land.action_text}
+            </div>
+            <div class="mt-2 pt-2 border-t ${ownerGroup ? 'border-white/25' : 'border-slate-100'} flex items-center justify-between text-xs font-black">
+              ${
+                ownerGroup
+                  ? `<span>👑 ${ownerGroup.group_name} 낙찰</span>`
+                  : land.winner_group === '유찰'
+                  ? `<span>❌ 유찰됨</span>`
+                  : isCurrent
+                  ? `<span class="text-emerald-700 animate-pulse">🔥 경매 진행 중</span>`
+                  : `<span class="text-slate-400">미낙찰</span>`
+              }
+            </div>
+          `;
+          boardGrid.appendChild(card);
+        });
+      }
 
-        if (ownerGroup) {
-          bgStyle = `background-color: ${ownerGroup.color_code};`;
-          textColor = 'text-white';
-          ownerBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full bg-black/25 text-white text-xs sm:text-sm font-black shadow-xs">👑 ${ownerGroup.group_name}</span>`;
-        } else if (isPassed) {
-          bgStyle = 'background-color: #e2e8f0;';
-          textColor = 'text-slate-500';
-          ownerBadgeHtml = `<span class="px-2 py-0.5 rounded-full bg-slate-300 text-slate-700 text-xs font-bold">유찰</span>`;
-        }
-
-        const catBadge = ownerGroup
-          ? 'bg-white/20 text-white'
-          : (CATEGORY_STYLES[land.category] || 'bg-slate-100 text-slate-700');
-
-        card.className = `cursor-pointer rounded-2xl border-2 border-slate-200 p-3 sm:p-4 flex flex-col justify-between transition-all shadow-xs hover:shadow-md ${textColor} ${isCurrent ? 'active-auction-cell' : ''}`;
-        card.style = bgStyle;
-
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-1 mb-2">
-            <span class="text-base sm:text-xl font-black opacity-90">#${land.land_id}</span>
-            <span class="text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-md ${catBadge}">${land.category}</span>
-          </div>
-          <div class="text-sm sm:text-lg font-black leading-snug break-keep my-auto">
-            ${land.action_text}
-          </div>
-          <div class="mt-3 pt-2 border-t ${ownerGroup ? 'border-white/20' : 'border-slate-100'} flex items-center justify-between">
-            ${ownerBadgeHtml}
-            ${land.assigned_students ? `<span class="text-[11px] font-bold opacity-90 truncate max-w-[90px]">📌 ${land.assigned_students}</span>` : ''}
-          </div>
-        `;
-        boardGrid.appendChild(card);
-      });
-
-      // 3. 모둠별 입찰 현황 및 빙고 임박 상태 렌더링
+      // 우측 패널 1: 현재 라운드 모둠별 입찰 제출 현황 및 빙고 임박 표시
       const currentBids = bids.filter(b => b.land_id === currentLandId);
-      const submittedGroupIds = new Set(currentBids.map(b => b.group_id));
-      document.getElementById('bid-count-summary').textContent = `${submittedGroupIds.size}/${groups.length}`;
+      document.getElementById('bid-count-summary').textContent = `${currentBids.length}/${groups.length}`;
 
       const statusList = document.getElementById('teacher-group-status-list');
       statusList.innerHTML = '';
 
-      groups.forEach(g => {
-        const hasBid = submittedGroupIds.has(g.group_id);
+      groups.forEach(group => {
+        const hasBid = currentBids.some(b => b.group_id === group.group_id);
         const item = document.createElement('div');
-        item.className = `p-3 rounded-2xl border-2 flex flex-col justify-between ${hasBid ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'}`;
+        item.className = `p-3 rounded-2xl border-2 flex flex-col justify-between ${
+          hasBid ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'
+        }`;
         item.innerHTML = `
           <div class="flex items-center justify-between mb-1">
             <span class="font-black text-sm flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-full inline-block" style="background-color:${g.color_code}"></span>
-              ${g.group_name}
+              <span class="w-3 h-3 rounded-full inline-block" style="background-color:${group.color_code}"></span>
+              ${group.group_name}
             </span>
-            <span class="text-xs font-black ${hasBid ? 'text-emerald-700' : 'text-slate-400'}">
-              ${hasBid ? '완료 ✅' : '고민 중 ⏳'}
-            </span>
+            <span class="text-xs font-black">${hasBid ? '✅ 완료' : '⏳ 고민중'}</span>
           </div>
-          <div class="flex items-center justify-between text-xs text-slate-600 mt-1">
-            <span>땅 <strong>${g.land_count}</strong> · 빙고 <strong>${g.bingo_count}</strong></span>
-            ${g.near_bingo ? `<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-900 font-black text-[10px] animate-pulse">⚠️빙고임박</span>` : ''}
+          <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold">
+            <span>땅 ${group.land_count}칸 · 빙고 ${group.bingo_count}</span>
+            ${group.near_bingo ? '<span class="text-rose-600 font-black animate-pulse">⚠️ 빙고 임박</span>' : ''}
           </div>
         `;
         statusList.appendChild(item);
       });
 
-      // 4. 교사 전용 비밀 입찰가 패널 업데이트
-      const secretPanel = document.getElementById('secret-bids-panel');
+      // 우측 패널 2: 교사 전용 비밀 입찰가 내역
       const secretList = document.getElementById('secret-bids-list');
-      if (showSecretBids) {
-        secretPanel.classList.remove('hidden');
-        const sortedBids = [...currentBids].sort((a, b) => b.bid_amount - a.bid_amount);
-        if (sortedBids.length === 0) {
-          secretList.innerHTML = '<div class="text-slate-400 text-xs">아직 입찰 내역이 없습니다.</div>';
-        } else {
-          secretList.innerHTML = sortedBids.map(b => `
-            <div class="flex justify-between items-center bg-slate-800 px-3 py-1.5 rounded-lg">
-              <span class="font-bold">${b.group_id}모둠</span>
-              <span class="font-black text-amber-300">${b.bid_amount} P</span>
-            </div>
-          `).join('');
-        }
+      secretList.innerHTML = '';
+      if (currentBids.length === 0) {
+        secretList.innerHTML = '<div class="text-slate-400 text-xs">아직 제출된 입찰이 없습니다.</div>';
       } else {
-        secretPanel.classList.add('hidden');
+        const sorted = [...currentBids].sort((a, b) => b.bid_amount - a.bid_amount);
+        sorted.forEach(b => {
+          const g = groups.find(gr => gr.group_id === b.group_id);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-slate-800 px-3 py-1.5 rounded-lg';
+          row.innerHTML = `
+            <span class="font-bold">${g ? g.group_name : b.group_id + '모둠'}</span>
+            <span class="font-black text-amber-300">${b.bid_amount} P</span>
+          `;
+          secretList.appendChild(row);
+        });
       }
 
-      // 5. 실천 담당자 현황표 렌더링
+      // 우측 패널 3: 모둠별 실천 담당자 현황표
       const tbody = document.getElementById('teacher-assignment-tbody');
-      const wonLands = lands.filter(l => typeof l.winner_group === 'number').sort((a, b) => a.winner_group - b.winner_group);
+      tbody.innerHTML = '';
+      const wonLands = lands.filter(l => typeof l.winner_group === 'number');
       if (wonLands.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-400">아직 낙찰된 실천 항목이 없습니다.</td></tr>`;
+        tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-slate-400">아직 낙찰된 실천 방안이 없습니다.</td></tr>';
       } else {
-        tbody.innerHTML = wonLands.map(l => {
-          const grp = groupColorMap[l.winner_group];
-          return `
-            <tr>
-              <td class="p-2.5 font-black whitespace-nowrap">
-                <span class="inline-block w-2.5 h-2.5 rounded-full mr-1" style="background-color:${grp ? grp.color_code : '#94a3b8'}"></span>
-                ${l.winner_group}모둠
-              </td>
-              <td class="p-2.5 font-medium text-slate-800">#${l.land_id} ${l.action_text}</td>
-              <td class="p-2.5 font-black text-indigo-700">${l.assigned_students || '<span class="text-slate-300 font-normal">미입력</span>'}</td>
-            </tr>
+        wonLands.sort((a, b) => a.winner_group - b.winner_group).forEach(l => {
+          const g = groups.find(gr => gr.group_id === l.winner_group);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="p-2.5 font-black" style="color:${g ? g.color_code : '#334155'}">${l.winner_group}모둠</td>
+            <td class="p-2.5 font-bold text-slate-800">#${l.land_id} ${l.action_text}</td>
+            <td class="p-2.5 font-bold ${l.assigned_students ? 'text-indigo-700' : 'text-slate-400'}">
+              ${l.assigned_students || '미입력'}
+            </td>
           `;
-        }).join('');
+          tbody.appendChild(tr);
+        });
       }
     }
 
-    // 랜덤 땅 추첨 룰렛 애니메이션 후 선택
+    /**
+     * 랜덤 땅 추첨 (아직 미낙찰된 땅 중에서 룰렛 애니메이션으로 선택)
+     */
     function pickRandomLand() {
-      if (!gameState) return;
-      // 아직 낙찰되지 않은 땅 우선 필터링
-      const availableLands = gameState.lands.filter(l => l.winner_group === '');
-      const pool = availableLands.length > 0 ? availableLands : gameState.lands;
+      if (!gameState || isRouletteRunning) return;
+      const unownedLands = gameState.lands.filter(l => l.winner_group === '');
+      if (unownedLands.length === 0) {
+        showToast('모든 땅의 경매가 완료되었습니다!', 'info');
+        return;
+      }
 
-      const btn = document.getElementById('btn-random-land');
-      btn.disabled = true;
-
-      let steps = 0;
-      const totalSteps = 18;
+      isRouletteRunning = true;
+      let count = 0;
+      const maxSteps = 16;
       const interval = setInterval(() => {
-        // 이전 하이라이트 제거
+        // 기존 하이라이트 제거
         document.querySelectorAll('.roulette-highlight').forEach(el => el.classList.remove('roulette-highlight'));
         
-        const randomItem = pool[Math.floor(Math.random() * pool.length)];
-        const cell = document.getElementById(`land-cell-${randomItem.land_id}`);
+        const randomPick = unownedLands[Math.floor(Math.random() * unownedLands.length)];
+        const cell = document.getElementById(`board-cell-${randomPick.land_id}`);
         if (cell) cell.classList.add('roulette-highlight');
-        SoundFX.tick();
+        document.getElementById('teacher-land-select').value = randomPick.land_id;
+        playSoundEffect('TICK');
 
-        steps++;
-        if (steps >= totalSteps) {
+        count++;
+        if (count >= maxSteps) {
           clearInterval(interval);
-          document.getElementById('teacher-land-select').value = randomItem.land_id;
-          btn.disabled = false;
-          showToast(`🎲 ${randomItem.land_id}번 "${randomItem.action_text}" 땅이 추첨되었습니다! [경매 시작]을 눌러주세요.`, 'info');
+          isRouletteRunning = false;
+          showToast(`🎲 ${randomPick.land_id}번 "${randomPick.action_text}" 땅이 추첨되었습니다! [경매 시작]을 눌러주세요.`, 'success');
         }
       }, 90);
     }
 
     async function teacherStartBidding() {
       const landId = Number(document.getElementById('teacher-land-select').value);
-      await postAction('startBidding', { land_id: landId });
+      const land = gameState?.lands.find(l => l.land_id === landId);
+      if (land && land.winner_group !== '') {
+        const ok = await showConfirmModal('재경매 확인', `${landId}번 땅은 이미 [${land.winner_group}] 상태입니다.\n기존 기록을 지우고 다시 경매를 시작할까요?`);
+        if (!ok) return;
+      }
+      const res = await postAction('startBidding', { land_id: landId });
+      if (res) showToast(res.message, 'success');
     }
 
     async function teacherCloseRound() {
+      if (!gameState) return;
       const landId = Number(gameState.config.current_land_id);
-      await postAction('closeRound', { land_id: landId });
-    }
-
-    async function teacherFinishAuction() {
-      const ok = await showConfirmModal(
-        '경매 종료 및 실천자 배정 전환',
-        '경매를 종료하고 모든 모둠 태블릿 화면을 [실천 담당자 배정] 화면으로 전환할까요?'
-      );
-      if (ok) {
-        await postAction('setStatus', { status: 'ASSIGNMENT' });
-      }
+      const res = await postAction('closeRound', { land_id: landId });
+      if (res) showToast(res.message, 'success');
     }
 
     function toggleSecretBids() {
       showSecretBids = !showSecretBids;
+      const panel = document.getElementById('secret-bids-panel');
       const btn = document.getElementById('btn-toggle-secret');
-      btn.textContent = `👁️ 비밀 입찰가 보기: ${showSecretBids ? 'ON' : 'OFF'}`;
-      if (gameState) renderTeacherDashboard();
+      if (showSecretBids) {
+        panel.classList.remove('hidden');
+        btn.textContent = '👁️ 비밀 입찰가 보기: ON';
+        btn.classList.replace('bg-slate-100', 'bg-amber-200');
+      } else {
+        panel.classList.add('hidden');
+        btn.textContent = '👁️ 비밀 입찰가 보기: OFF';
+        btn.classList.replace('bg-amber-200', 'bg-slate-100');
+      }
     }
 
-    async function openResetModal() {
-      const ok = await showConfirmModal(
-        '게임 전체 초기화',
-        '모든 모둠의 포인트를 100P로 되돌리고 4×4 경매판과 입찰 기록을 완전히 초기화할까요?'
-      );
-      if (ok) {
-        await postAction('resetGame', { group_count: 6 });
-      }
+    async function teacherFinishAuction() {
+      const ok = await showConfirmModal('경매 종료 및 실천자 배정 전환', '경매를 종료하고 학생들의 태블릿 화면을 [실천 담당자 배정] 화면으로 전환할까요?');
+      if (!ok) return;
+      const res = await postAction('setStatus', { status: 'ASSIGNMENT' });
+      if (res) showToast('실천 담당자 배정 단계로 전환되었습니다.', 'success');
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+      document.getElementById('reset-modal').classList.add('flex');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+      document.getElementById('reset-modal').classList.remove('flex');
+    }
+
+    async function executeResetGame() {
+      const groupCount = Number(document.getElementById('reset-group-count').value);
+      closeResetModal();
+      const res = await postAction('resetGame', { group_count: groupCount });
+      if (res) showToast(res.message, 'success');
     }
 
     /**
      * =========================================================================
-     * [B] 모둠 입찰 클라이언트 렌더링 및 액션 로직
+     * 모둠 입찰 클라이언트 렌더링 및 제어 함수
      * =========================================================================
      */
     function renderStudentClient() {
@@ -939,7 +960,7 @@
       const currentLand = lands.find(l => l.land_id === currentLandId) || lands[0];
       const status = config.status;
 
-      // 1. 상단 모둠 카드
+      // 상단 모둠 카드 업데이트
       const headerCard = document.getElementById('student-header-card');
       headerCard.style.backgroundColor = myGroup.color_code;
       document.getElementById('student-group-name').textContent = myGroup.group_name;
@@ -951,10 +972,10 @@
       if (myGroup.near_bingo) nearBadge.classList.remove('hidden');
       else nearBadge.classList.add('hidden');
 
-      // 2. 전광판 안내 문구
-      document.getElementById('student-status-banner').textContent = config.winner_message;
+      // 전광판 배너 메시지
+      document.getElementById('student-status-banner').textContent = config.winner_message || '';
 
-      // 3. 단계별 화면 전환 (경매 중 vs 경매 종료 후 실천자 배정)
+      // 단계에 따른 화면 전환 (ASSIGNMENT vs 경매 진행)
       const biddingSection = document.getElementById('student-bidding-section');
       const assignSection = document.getElementById('student-assignment-section');
 
@@ -963,15 +984,15 @@
         assignSection.classList.remove('hidden');
         renderStudentAssignmentForm(lands);
       } else {
-        assignSection.classList.add('hidden');
         biddingSection.classList.remove('hidden');
+        assignSection.classList.add('hidden');
 
-        // 현재 땅 정보 표시
+        // 현재 땅 정보 렌더링
         document.getElementById('student-land-id').textContent = currentLand.land_id;
         document.getElementById('student-land-title').textContent = currentLand.action_text;
         document.getElementById('student-land-category').textContent = currentLand.category;
 
-        // 이번 라운드 입찰 여부 확인
+        // 이번 라운드에 이미 입찰했는지 확인
         const myBid = bids.find(b => b.land_id === currentLandId && b.group_id === myGroupId);
         const formArea = document.getElementById('student-bid-form-area');
         const lockedArea = document.getElementById('student-bid-locked-area');
@@ -981,45 +1002,39 @@
           formArea.classList.add('hidden');
           lockedArea.classList.remove('hidden');
           document.getElementById('student-my-bid-summary').textContent =
-            `우리 모둠은 [${myBid.bid_amount}P]를 입찰했습니다. 결과 발표를 기다려 주세요!`;
+            `우리 모둠이 제시한 포인트: ${myBid.bid_amount}P · 결과 발표를 기다려 주세요.`;
         } else {
-          lockedArea.classList.add('hidden');
           formArea.classList.remove('hidden');
+          lockedArea.classList.add('hidden');
           bidBtn.disabled = (status !== 'BIDDING');
-          bidBtn.textContent = (status === 'BIDDING') ? '입찰 확정' : '경매 대기 중';
+          bidBtn.textContent = (status === 'BIDDING') ? '입찰 확정' : '경매 대기중';
         }
       }
 
-      // 4. 실시간 4x4 전략 미니맵 렌더링
+      // 하단 4x4 전략 미니맵 렌더링
       const minimap = document.getElementById('student-minimap-grid');
       minimap.innerHTML = '';
-      const groupColorMap = {};
-      groups.forEach(g => { groupColorMap[g.group_id] = g; });
-
       lands.forEach(land => {
-        const owner = groupColorMap[land.winner_group];
-        const isMine = land.winner_group === myGroupId;
+        const owner = groups.find(g => g.group_id === land.winner_group);
         const isCurrent = (land.land_id === currentLandId && status === 'BIDDING');
-
         const cell = document.createElement('div');
-        cell.className = `p-2 rounded-xl border text-center flex flex-col justify-between min-h-[72px] ${isCurrent ? 'ring-2 ring-emerald-500 border-emerald-500' : 'border-slate-200'}`;
-        
+        cell.className = `rounded-xl p-2 border text-center flex flex-col justify-between min-h-[72px] ${
+          isCurrent ? 'border-emerald-600 border-2 bg-emerald-50 ring-2 ring-emerald-300' : 'border-slate-200 bg-slate-50'
+        }`;
+
         if (owner) {
           cell.style.backgroundColor = owner.color_code;
+          cell.style.borderColor = owner.color_code;
           cell.classList.add('text-white');
         } else if (land.winner_group === '유찰') {
-          cell.classList.add('bg-slate-200', 'text-slate-500');
-        } else {
-          cell.classList.add('bg-slate-50', 'text-slate-700');
+          cell.classList.add('bg-slate-200', 'text-slate-400');
         }
 
         cell.innerHTML = `
-          <div class="text-[10px] font-black opacity-80 flex justify-between">
-            <span>#${land.land_id}</span>
-            <span>${owner ? (isMine ? '우리땅⭐' : owner.group_name) : (land.winner_group === '유찰' ? '유찰' : '')}</span>
-          </div>
-          <div class="text-[11px] font-bold leading-tight break-keep mt-1">
-            ${land.action_text}
+          <div class="text-[10px] font-black opacity-80">#${land.land_id}</div>
+          <div class="text-[11px] font-bold leading-tight line-clamp-2 break-keep">${land.action_text}</div>
+          <div class="text-[10px] font-black mt-1">
+            ${owner ? (owner.group_id === myGroupId ? '★우리땅' : owner.group_name) : (land.winner_group === '유찰' ? '유찰' : '-')}
           </div>
         `;
         minimap.appendChild(cell);
@@ -1027,92 +1042,113 @@
     }
 
     function adjustBidInput(delta) {
-      if (!gameState) return;
-      const myGroup = gameState.groups.find(g => g.group_id === myGroupId);
       const input = document.getElementById('student-bid-input');
+      const myGroup = gameState?.groups.find(g => g.group_id === myGroupId);
+      const maxPoints = myGroup ? myGroup.remaining_points : 100;
+
       if (delta === 0) {
         input.value = 0;
         return;
       }
-      const cur = Number(input.value) || 0;
-      input.value = Math.min(myGroup.remaining_points, cur + delta);
+      const current = Number(input.value) || 0;
+      input.value = Math.min(maxPoints, current + delta);
     }
 
     function setAllInBid() {
-      if (!gameState) return;
-      const myGroup = gameState.groups.find(g => g.group_id === myGroupId);
-      document.getElementById('student-bid-input').value = myGroup.remaining_points;
+      const myGroup = gameState?.groups.find(g => g.group_id === myGroupId);
+      if (myGroup) {
+        document.getElementById('student-bid-input').value = myGroup.remaining_points;
+      }
     }
 
     async function submitStudentBid() {
-      if (!gameState) return;
+      if (!gameState || gameState.config.status !== 'BIDDING') {
+        showToast('현재 입찰 가능한 시간이 아닙니다.', 'error');
+        return;
+      }
       const myGroup = gameState.groups.find(g => g.group_id === myGroupId);
+      const rawVal = document.getElementById('student-bid-input').value;
+      if (rawVal === '') {
+        showToast('입찰할 포인트를 입력해 주세요. (패스하려면 0 입력)', 'error');
+        return;
+      }
+      const bidAmount = Math.floor(Number(rawVal));
+      if (isNaN(bidAmount) || bidAmount < 0) {
+        showToast('0 이상의 올바른 숫자를 입력해 주세요.', 'error');
+        return;
+      }
+      if (bidAmount > myGroup.remaining_points) {
+        showToast(`남은 포인트(${myGroup.remaining_points}P)보다 많이 배팅할 수 없습니다!`, 'error');
+        return;
+      }
+
+      const confirmed = await showConfirmModal(
+        `${bidAmount}P 입찰 확정 확인`,
+        `정말 [${bidAmount} 포인트]를 입찰하시겠습니까?\n\n※ 한 번 입찰하면 수정할 수 없으며, 땅을 낙찰받지 못해도 포인트는 즉시 소멸됩니다.`
+      );
+      if (!confirmed) return;
+
       const landId = Number(gameState.config.current_land_id);
-      const input = document.getElementById('student-bid-input');
-      const amount = Math.floor(Number(input.value));
-
-      if (input.value === '' || isNaN(amount) || amount < 0) {
-        showToast('0 이상의 포인트를 입력해 주세요.', 'error');
-        return;
-      }
-      if (amount > myGroup.remaining_points) {
-        showToast(`보유 포인트(${myGroup.remaining_points}P)보다 많이 입찰할 수 없습니다!`, 'error');
-        return;
-      }
-
-      const confirmMsg = amount === 0
-        ? `이번 땅에 0P(패스)로 입찰할까요?\n확정 후에는 변경할 수 없습니다.`
-        : `[${amount}P]를 입찰할까요?\n\n⚠️ 주의: 낙찰받지 못해도 입력한 ${amount}P는 즉시 소멸됩니다!`;
-
-      const ok = await showConfirmModal('비밀 입찰 최종 확인', confirmMsg);
-      if (!ok) return;
-
       const res = await postAction('submitBid', {
         land_id: landId,
         group_id: myGroupId,
-        bid_amount: amount
+        bid_amount: bidAmount
       });
 
-      if (res && res.success) {
-        input.value = '';
+      if (res) {
+        document.getElementById('student-bid-input').value = '';
+        showToast(res.message, 'success');
       }
     }
 
-    // 경매 종료 후 우리 모둠 낙찰 항목 입력 폼 렌더링 (포커스 유지를 위해 변경 시에만 그림)
-    let renderedWonLandsKey = '';
+    /**
+     * 경매 종료 후 우리 모둠 낙찰 항목 렌더링 (사용자 입력값 유지를 위해 한 번만 그림)
+     */
+    let renderedAssignmentGroupId = null;
     function renderStudentAssignmentForm(lands) {
-      const wonLands = lands.filter(l => l.winner_group === myGroupId);
-      const key = wonLands.map(l => `${l.land_id}:${l.assigned_students}`).join('|');
-      if (renderedWonLandsKey === key) return;
-      renderedWonLandsKey = key;
+      if (renderedAssignmentGroupId === myGroupId) return;
+      renderedAssignmentGroupId = myGroupId;
 
-      const container = document.getElementById('student-won-lands-list');
-      if (wonLands.length === 0) {
-        container.innerHTML = `<div class="p-4 rounded-2xl bg-slate-100 text-center text-sm font-bold text-slate-600">우리 모둠이 낙찰받은 땅이 없습니다.</div>`;
+      const listContainer = document.getElementById('student-won-lands-list');
+      const myWonLands = lands.filter(l => l.winner_group === myGroupId);
+      listContainer.innerHTML = '';
+
+      if (myWonLands.length === 0) {
+        listContainer.innerHTML = `
+          <div class="p-6 text-center bg-slate-50 rounded-2xl border border-slate-200 text-slate-500 font-bold">
+            우리 모둠이 낙찰받은 땅이 없습니다. 친구들의 실천을 응원해 주세요! 👏
+          </div>
+        `;
         return;
       }
 
-      container.innerHTML = wonLands.map(l => `
-        <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200">
-          <div class="text-sm font-black text-indigo-950 mb-1.5">
-            #${l.land_id} ${l.action_text}
+      myWonLands.forEach(land => {
+        const row = document.createElement('div');
+        row.className = 'p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 flex flex-col gap-2';
+        row.innerHTML = `
+          <div class="font-black text-slate-900 text-sm sm:text-base">
+            #${land.land_id} ${land.action_text}
           </div>
-          <input type="text" data-land-id="${l.land_id}" value="${l.assigned_students || ''}"
+          <input type="text" data-land-id="${land.land_id}" value="${land.assigned_students || ''}"
             placeholder="실천할 모둠원 번호 입력 (예: 3번, 14번)"
-            class="student-assign-input w-full px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-      `).join('');
+            class="assignment-input w-full px-3.5 py-2.5 rounded-xl border border-indigo-300 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        `;
+        listContainer.appendChild(row);
+      });
     }
 
     async function submitStudentAssignments() {
-      const inputs = document.querySelectorAll('.student-assign-input');
-      if (inputs.length === 0) return;
+      const inputs = document.querySelectorAll('.assignment-input');
+      if (inputs.length === 0) {
+        showToast('제출할 낙찰 항목이 없습니다.', 'info');
+        return;
+      }
 
       const assignments = [];
       for (const inp of inputs) {
         const val = inp.value.trim();
         if (!val) {
-          showToast('아무도 실천하지 않는 빈 칸이 없도록 모든 항목에 담당자 번호를 적어주세요!', 'error');
+          showToast('빈 칸이 있습니다! 모든 실천 방안에 담당자 번호를 적어주세요.', 'error');
           inp.focus();
           return;
         }
@@ -1123,8 +1159,8 @@
       }
 
       const res = await postAction('assignMembers', { assignments });
-      if (res && res.success) {
-        renderedWonLandsKey = ''; // 최신 값 반영 위해 리셋
+      if (res) {
+        showToast('실천 담당자 배정이 선생님 화면에 전송되었습니다! 🎉', 'success');
       }
     }
   </script>
