@@ -421,7 +421,7 @@
      * =========================================================================
      */
     // 👇 아래 큰따옴표 안에 배포하신 Google Apps Script 웹 앱 URL을 직접 붙여넣어 주세요!
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/여기에_웹앱_URL을_붙여넣으세요/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzjxyl3kC5k88KhQD3ILwjHwv2iBXAdJGyNf1lrih2K_UMyi089rCOqeskXE_GhvSpZwA/exec';
 
     let currentRole = null; // 'TEACHER' | 'STUDENT'
     let myGroupId = 1;
@@ -564,7 +564,7 @@
      * =========================================================================
      */
     function isUrlConfigured() {
-      return GAS_WEB_APP_URL && !GAS_WEB_APP_URL.includes('https://script.google.com/macros/s/AKfycbzjxyl3kC5k88KhQD3ILwjHwv2iBXAdJGyNf1lrih2K_UMyi089rCOqeskXE_GhvSpZwA/exec');
+      return GAS_WEB_APP_URL && !GAS_WEB_APP_URL.includes('여기에_웹앱_URL을_붙여넣으세요');
     }
 
     async function fetchGameState() {
